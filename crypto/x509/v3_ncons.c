@@ -54,6 +54,7 @@ const X509V3_EXT_METHOD ossl_v3_name_constraints = {
     NULL
 };
 
+#ifndef OPENSSL_NO_ACERT
 const X509V3_EXT_METHOD ossl_v3_holder_name_constraints = {
     NID_holder_name_constraints, 0,
     ASN1_ITEM_ref(NAME_CONSTRAINTS),
@@ -73,6 +74,7 @@ const X509V3_EXT_METHOD ossl_v3_delegated_name_constraints = {
     i2r_NAME_CONSTRAINTS, 0,
     NULL
 };
+#endif
 
 ASN1_SEQUENCE(GENERAL_SUBTREE) = {
         ASN1_SIMPLE(GENERAL_SUBTREE, base, GENERAL_NAME),

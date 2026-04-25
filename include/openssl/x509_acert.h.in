@@ -18,6 +18,8 @@ use OpenSSL::stackhash qw(generate_stack_macros);
 # pragma once
 
 # include <openssl/x509v3.h>
+
+# ifndef OPENSSL_NO_ACERT
 # include <openssl/x509.h>
 # include <openssl/pem.h>
 
@@ -196,4 +198,5 @@ DECLARE_ASN1_FUNCTIONS(OSSL_AUTHORITY_ATTRIBUTE_ID_SYNTAX)
     generate_stack_macros("OSSL_ISSUER_SERIAL");
 -}
 
+# endif /* OPENSSL_NO_ACERT */
 #endif

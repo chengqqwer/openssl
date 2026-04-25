@@ -520,8 +520,9 @@ my @disablables = (
     "scrypt",
     "sctp",
     "secure-memory",
-    "seed",
-    "shared",
+     "seed",
+     "shared",
+     "acert",
      "siphash",
      "skey",
      "siv",
@@ -580,6 +581,7 @@ my %deprecated_disablables = (
     "hw-padlock" => "padlockeng",
     "ripemd" => "rmd160",
     "ui" => "ui-console",
+    "x509_acert" => "acert",
     "heartbeats" => undef,
     );
 
@@ -642,6 +644,7 @@ my @disable_cascades = (
                               "sm3", "sm4", "srp",
                              "srtp", "ssl3-method", "ssl-trace",
                              "tfo",
+                             "acert",
                              "ts", "ui-console", "whirlpool",
                              "fips-securitychecks" ],
     sub { $config{processor} eq "386" }

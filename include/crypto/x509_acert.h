@@ -11,7 +11,10 @@
 # define OSSL_CRYPTO_X509_ACERT_H
 # pragma once
 
-# include <openssl/x509_acert.h>
+# include <openssl/configuration.h>
+
+# ifndef OPENSSL_NO_ACERT
+#  include <openssl/x509_acert.h>
 
 #define OSSL_ODI_TYPE_PUBLIC_KEY      0
 #define OSSL_ODI_TYPE_PUBLIC_KEY_CERT 1
@@ -67,4 +70,5 @@ struct X509_acert_st {
     X509_ALGOR sig_alg;
     ASN1_BIT_STRING signature;
 };
+# endif /* OPENSSL_NO_ACERT */
 #endif

@@ -37,7 +37,9 @@
 #include <openssl/bio.h>
 #include <openssl/evp.h>
 #include <openssl/ssl.h>
-#include <openssl/x509_acert.h>
+#ifndef OPENSSL_NO_ACERT
+# include <openssl/x509_acert.h>
+#endif
 #include "internal/nelem.h"
 #include "fuzzer.h"
 
@@ -175,7 +177,9 @@ static ASN1_ITEM_EXP *item_type[] = {
 #endif
     ASN1_ITEM_ref(SXNET),
     ASN1_ITEM_ref(SXNETID),
+#ifndef OPENSSL_NO_ACERT
     ASN1_ITEM_ref(OSSL_TARGETING_INFORMATION),
+#endif
     ASN1_ITEM_ref(USERNOTICE),
     ASN1_ITEM_ref(X509),
     ASN1_ITEM_ref(X509_ALGOR),

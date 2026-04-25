@@ -39,7 +39,9 @@ static const X509V3_EXT_METHOD *standard_exts[] = {
 #endif
     &ossl_v3_sxnet,
     &ossl_v3_info,
+#ifndef OPENSSL_NO_ACERT
     &ossl_v3_audit_identity,
+#endif
 #ifndef OPENSSL_NO_RFC3779
     &ossl_v3_addr,
     &ossl_v3_asid,
@@ -54,8 +56,10 @@ static const X509V3_EXT_METHOD *standard_exts[] = {
 #endif
     &ossl_v3_sinfo,
     &ossl_v3_policy_constraints,
+#ifndef OPENSSL_NO_ACERT
     &ossl_v3_targeting_information,
     &ossl_v3_no_rev_avail,
+#endif
 #ifndef OPENSSL_NO_OCSP
     &ossl_v3_crl_hold,
 #endif
@@ -76,6 +80,7 @@ static const X509V3_EXT_METHOD *standard_exts[] = {
     &ossl_v3_issuer_sign_tool,
     &ossl_v3_tls_feature,
     &ossl_v3_ext_admission,
+#ifndef OPENSSL_NO_ACERT
     &ossl_v3_authority_attribute_identifier,
     &ossl_v3_role_spec_cert_identifier,
     &ossl_v3_battcons,
@@ -96,6 +101,7 @@ static const X509V3_EXT_METHOD *standard_exts[] = {
     &ossl_v3_attribute_mappings,
     &ossl_v3_holder_name_constraints,
     &ossl_v3_associated_info,
+#endif
 };
 
 /* Number of standard extensions */

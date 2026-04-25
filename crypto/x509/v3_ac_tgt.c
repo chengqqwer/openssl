@@ -8,9 +8,12 @@
  */
 
 #include <stdio.h>
-#include <openssl/x509_acert.h>
-#include <crypto/x509_acert.h>
 #include "internal/cryptlib.h"
+#include <openssl/configuration.h>
+#ifndef OPENSSL_NO_ACERT
+# include <openssl/x509_acert.h>
+# include <crypto/x509_acert.h>
+#endif
 #include <openssl/asn1.h>
 #include <openssl/asn1t.h>
 #include <openssl/conf.h>
@@ -18,6 +21,8 @@
 #include "ext_dat.h"
 #include "x509_local.h"
 #include "crypto/asn1.h"
+
+#ifndef OPENSSL_NO_ACERT
 
 static int i2r_ISSUER_SERIAL(X509V3_EXT_METHOD *method,
                              OSSL_ISSUER_SERIAL *iss,
@@ -241,3 +246,4 @@ const X509V3_EXT_METHOD ossl_v3_targeting_information = {
     0,
     NULL
 };
+#endif /* OPENSSL_NO_ACERT */

@@ -14,6 +14,9 @@ setup("test_x509_acert");
 plan skip_all => "test_x509_acert uses ec which is not supported by this build"
     if disabled("ec");
 
+plan skip_all => "acert is not supported in this build"
+    if disabled("acert");
+
 plan tests => 1;
 
 ok(run(test(["x509_acert_test", srctop_file("test", "certs", "acert.pem"),

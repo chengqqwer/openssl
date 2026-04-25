@@ -669,6 +669,7 @@ static int i2r_aaidp(const X509V3_EXT_METHOD *method, void *dp, BIO *out,
     return 1;
 }
 
+#ifndef OPENSSL_NO_ACERT
 const X509V3_EXT_METHOD ossl_v3_aa_issuing_dist_point = {
     NID_id_aa_issuing_distribution_point, 0,
     ASN1_ITEM_ref(OSSL_AA_DIST_POINT),
@@ -679,3 +680,4 @@ const X509V3_EXT_METHOD ossl_v3_aa_issuing_dist_point = {
     i2r_aaidp, 0,
     NULL
 };
+#endif

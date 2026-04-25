@@ -19,7 +19,9 @@
 #include <openssl/asn1.h>
 #include <openssl/evp.h>
 #include <openssl/x509.h>
-#include <openssl/x509_acert.h>
+#ifndef OPENSSL_NO_ACERT
+# include <openssl/x509_acert.h>
+#endif
 #include <openssl/http.h>
 #include <openssl/rsa.h>
 #include <openssl/dsa.h>
@@ -27,7 +29,9 @@
 #include "internal/asn1.h"
 #include "crypto/pkcs7.h"
 #include "crypto/x509.h"
-#include "crypto/x509_acert.h"
+#ifndef OPENSSL_NO_ACERT
+# include "crypto/x509_acert.h"
+#endif
 #include "crypto/rsa.h"
 
 int X509_verify(X509 *a, EVP_PKEY *r)
@@ -58,6 +62,7 @@ int X509_REQ_verify(X509_REQ *a, EVP_PKEY *r)
     return X509_REQ_verify_ex(a, r, NULL, NULL);
 }
 
+#ifndef OPENSSL_NO_ACERT
 int X509_ACERT_verify(X509_ACERT *a, EVP_PKEY *r)
 {
     if (X509_ALGOR_cmp(&a->sig_alg, &a->acinfo->signature) != 0)
@@ -67,6 +72,7 @@ int X509_ACERT_verify(X509_ACERT *a, EVP_PKEY *r)
                                &a->signature, a->acinfo,
                                NULL, r, NULL, NULL);
 }
+#endif
 
 int NETSCAPE_SPKI_verify(NETSCAPE_SPKI *a, EVP_PKEY *r)
 {
@@ -192,6 +198,7 @@ X509_CRL *X509_CRL_load_http(const char *url, BIO *bio, BIO *rbio, int timeout)
                                        ASN1_ITEM_rptr(X509_CRL));
 }
 
+#ifndef OPENSSL_NO_ACERT
 int X509_ACERT_sign(X509_ACERT *x, EVP_PKEY *pkey, const EVP_MD *md)
 {
     return ASN1_item_sign_ex(ASN1_ITEM_rptr(X509_ACERT_INFO), &x->sig_alg,
@@ -206,6 +213,7 @@ int X509_ACERT_sign_ctx(X509_ACERT *x, EVP_MD_CTX *ctx)
                               &x->sig_alg, &x->acinfo->signature, &x->signature,
                               x->acinfo, ctx);
 }
+#endif
 
 int NETSCAPE_SPKI_sign(NETSCAPE_SPKI *x, EVP_PKEY *pkey, const EVP_MD *md)
 {
@@ -860,6 +868,7 @@ EVP_PKEY *d2i_PUBKEY_bio(BIO *bp, EVP_PKEY **a)
 }
 
 #ifndef OPENSSL_NO_STDIO
+# ifndef OPENSSL_NO_ACERT
 X509_ACERT *d2i_X509_ACERT_fp(FILE *fp, X509_ACERT **acert)
 {
     return ASN1_item_d2i_fp(ASN1_ITEM_rptr(X509_ACERT), fp, acert);
@@ -869,8 +878,10 @@ int i2d_X509_ACERT_fp(FILE *fp, const X509_ACERT *acert)
 {
     return ASN1_item_i2d_fp(ASN1_ITEM_rptr(X509_ACERT), fp, acert);
 }
+# endif
 #endif
 
+#ifndef OPENSSL_NO_ACERT
 X509_ACERT *d2i_X509_ACERT_bio(BIO *bp, X509_ACERT **acert)
 {
     return ASN1_item_d2i_bio(ASN1_ITEM_rptr(X509_ACERT), bp, acert);
@@ -880,3 +891,4 @@ int i2d_X509_ACERT_bio(BIO *bp, const X509_ACERT *acert)
 {
     return ASN1_item_i2d_bio(ASN1_ITEM_rptr(X509_ACERT), bp, acert);
 }
+#endif

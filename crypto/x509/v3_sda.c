@@ -79,6 +79,7 @@ const X509V3_EXT_METHOD ossl_v3_subj_dir_attrs = {
     NULL
 };
 
+#ifndef OPENSSL_NO_ACERT
 const X509V3_EXT_METHOD ossl_v3_associated_info = {
     NID_associated_information, X509V3_EXT_MULTILINE,
     ASN1_ITEM_ref(OSSL_ATTRIBUTES_SYNTAX),
@@ -88,3 +89,4 @@ const X509V3_EXT_METHOD ossl_v3_associated_info = {
     0,
     NULL
 };
+#endif

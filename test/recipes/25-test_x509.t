@@ -141,6 +141,9 @@ cert_contains(srctop_file(@certs, "fake-gp.pem"),
               "2.16.528.1.1003.1.3.5.5.2-1-0000006666-Z-12345678-01.015-12345678",
               1, 'x500 -- subjectAltName');
 
+SKIP: {
+    skip "acert is not supported in this build", 87 if disabled("acert");
+
 cert_contains(srctop_file(@certs, "ext-noAssertion.pem"),
               "No Assertion",
               1, 'X.509 Not Assertion Extension');
@@ -450,6 +453,8 @@ cert_contains($aa_idp_cert,
 cert_contains($aa_idp_cert,
               "Contains Source Of Authority \\(SOA\\) Public Key Certificates: TRUE",
               1, 'X.509 Attribute Authority Issuing Distribution Point');
+
+} # end SKIP acert
 
 sub test_errors { # actually tests diagnostics of OSSL_STORE
     my ($expected, $cert, @opts) = @_;

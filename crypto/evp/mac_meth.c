@@ -143,12 +143,14 @@ static void *evp_mac_from_algorithm(int name_id,
                 break;
             mac->set_ctx_params = OSSL_FUNC_mac_set_ctx_params(fns);
             break;
+# ifndef OPENSSL_NO_SKEY
         case OSSL_FUNC_MAC_INIT_SKEY:
             if (mac->init_skey != NULL)
                 break;
             mac->init_skey = OSSL_FUNC_mac_init_skey(fns);
             mac_init_found = 1;
             break;
+# endif
         }
     }
     fnmaccnt += mac_init_found;

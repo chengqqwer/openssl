@@ -8,6 +8,12 @@
 # https://www.openssl.org/source/license.html
 
 
+use OpenSSL::Test::Utils;
+use OpenSSL::Test;
+setup("test_evp_skey");
+
+plan skip_all => "SKEY is not supported in this build" if disabled("skey");
+
 use OpenSSL::Test::Simple;
 
 simple_test("test_evp_skey", "evp_skey_test");

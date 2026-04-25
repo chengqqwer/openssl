@@ -201,6 +201,7 @@ struct evp_signature_st {
     OSSL_FUNC_signature_query_key_types_fn *query_key_types;
 } /* EVP_SIGNATURE */;
 
+# ifndef OPENSSL_NO_SKEY
 struct evp_skeymgmt_st {
     int name_id;
     char *type_name;
@@ -223,6 +224,7 @@ struct evp_skeymgmt_st {
     /* destructor */
     OSSL_FUNC_skeymgmt_free_fn *free;
 } /* EVP_SKEYMGMT */;
+# endif
 
 struct evp_asym_cipher_st {
     int name_id;

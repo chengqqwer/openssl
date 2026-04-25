@@ -122,6 +122,7 @@ int EVP_MAC_init(EVP_MAC_CTX *ctx, const unsigned char *key, size_t keylen,
     return ctx->meth->init(ctx->algctx, key, keylen, params);
 }
 
+# ifndef OPENSSL_NO_SKEY
 int EVP_MAC_init_SKEY(EVP_MAC_CTX *ctx, EVP_SKEY *skey, const OSSL_PARAM params[])
 {
     if (ctx->meth->init_skey == NULL
@@ -132,6 +133,7 @@ int EVP_MAC_init_SKEY(EVP_MAC_CTX *ctx, EVP_SKEY *skey, const OSSL_PARAM params[
     }
     return ctx->meth->init_skey(ctx->algctx, skey->keydata, params);
 }
+# endif
 
 int EVP_MAC_update(EVP_MAC_CTX *ctx, const unsigned char *data, size_t datalen)
 {

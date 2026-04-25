@@ -58,7 +58,9 @@ IS_FETCHABLE(mac, EVP_MAC)
 IS_FETCHABLE(kdf, EVP_KDF)
 IS_FETCHABLE(rand, EVP_RAND)
 IS_FETCHABLE(keymgmt, EVP_KEYMGMT)
+# ifndef OPENSSL_NO_SKEY
 IS_FETCHABLE(skeymgmt, EVP_SKEYMGMT)
+# endif
 IS_FETCHABLE(signature, EVP_SIGNATURE)
 IS_FETCHABLE(kem, EVP_KEM)
 IS_FETCHABLE(asym_cipher, EVP_ASYM_CIPHER)
@@ -700,6 +702,7 @@ static void list_keymanagers(void)
     sk_EVP_KEYMGMT_pop_free(km_stack, EVP_KEYMGMT_free);
 }
 
+# ifndef OPENSSL_NO_SKEY
 DEFINE_STACK_OF(EVP_SKEYMGMT)
 static int skeymanager_cmp(const EVP_SKEYMGMT * const *a,
                            const EVP_SKEYMGMT * const *b)
@@ -754,6 +757,7 @@ static void list_skeymanagers(void)
     }
     sk_EVP_SKEYMGMT_pop_free(km_stack, EVP_SKEYMGMT_free);
 }
+# endif /* OPENSSL_NO_SKEY */
 
 DEFINE_STACK_OF(EVP_SIGNATURE)
 static int signature_cmp(const EVP_SIGNATURE * const *a,
@@ -1617,7 +1621,9 @@ typedef enum HELPLIST_CHOICE {
     OPT_PK_ALGORITHMS, OPT_PK_METHOD, OPT_DISABLED,
     OPT_KDF_ALGORITHMS, OPT_RANDOM_INSTANCES, OPT_RANDOM_GENERATORS,
     OPT_ENCODERS, OPT_DECODERS, OPT_KEYMANAGERS, OPT_KEYEXCHANGE_ALGORITHMS,
+# ifndef OPENSSL_NO_SKEY
     OPT_SKEYMANAGERS,
+# endif
     OPT_KEM_ALGORITHMS, OPT_SIGNATURE_ALGORITHMS,
     OPT_TLS_SIGNATURE_ALGORITHMS, OPT_ASYM_CIPHER_ALGORITHMS,
     OPT_STORE_LOADERS, OPT_PROVIDER_INFO, OPT_OBJECTS,
@@ -1672,7 +1678,9 @@ const OPTIONS list_options[] = {
     {"encoders", OPT_ENCODERS, '-', "List of encoding methods" },
     {"decoders", OPT_DECODERS, '-', "List of decoding methods" },
     {"key-managers", OPT_KEYMANAGERS, '-', "List of key managers" },
+# ifndef OPENSSL_NO_SKEY
     {"skey-managers", OPT_SKEYMANAGERS, '-', "List of symmetric key managers" },
+# endif
     {"key-exchange-algorithms", OPT_KEYEXCHANGE_ALGORITHMS, '-',
      "List of key exchange algorithms" },
     {"kem-algorithms", OPT_KEM_ALGORITHMS, '-',
@@ -1747,7 +1755,9 @@ int list_main(int argc, char **argv)
         unsigned int encoder_algorithms:1;
         unsigned int decoder_algorithms:1;
         unsigned int keymanager_algorithms:1;
+# ifndef OPENSSL_NO_SKEY
         unsigned int skeymanager_algorithms:1;
+# endif
         unsigned int signature_algorithms:1;
         unsigned int tls_signature_algorithms:1;
         unsigned int keyexchange_algorithms:1;
@@ -1821,9 +1831,11 @@ opthelp:
         case OPT_KEYMANAGERS:
             todo.keymanager_algorithms = 1;
             break;
+# ifndef OPENSSL_NO_SKEY
         case OPT_SKEYMANAGERS:
             todo.skeymanager_algorithms = 1;
             break;
+# endif
         case OPT_SIGNATURE_ALGORITHMS:
             todo.signature_algorithms = 1;
             break;
@@ -1964,8 +1976,10 @@ opthelp:
         MAYBE_ADD_NL(list_decoders());
     if (todo.keymanager_algorithms)
         MAYBE_ADD_NL(list_keymanagers());
+# ifndef OPENSSL_NO_SKEY
     if (todo.skeymanager_algorithms)
         MAYBE_ADD_NL(list_skeymanagers());
+# endif
     if (todo.signature_algorithms)
         MAYBE_ADD_NL(list_signatures());
     if (todo.tls_signature_algorithms)

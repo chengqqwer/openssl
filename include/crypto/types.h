@@ -29,6 +29,8 @@ typedef struct dsa_st DSA;
 typedef struct ecx_key_st ECX_KEY;
 # endif
 
+# ifndef OPENSSL_NO_SKEY
 typedef struct prov_skey_st PROV_SKEY;
+# endif
 
 #endif

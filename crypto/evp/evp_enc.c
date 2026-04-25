@@ -287,6 +287,7 @@ nonlegacy:
              * We still should be able to set the IV using the new API
              * if the key is not specified and old API is not available
              */
+# ifndef OPENSSL_NO_SKEY
             if (key == NULL && ctx->cipher->einit_skey != NULL) {
                 return ctx->cipher->einit_skey(ctx->algctx, NULL,
                                                iv,
@@ -294,6 +295,7 @@ nonlegacy:
                                                           : EVP_CIPHER_CTX_get_iv_length(ctx),
                                                params);
             }
+# endif
             ERR_raise(ERR_LIB_EVP, EVP_R_INITIALIZATION_ERROR);
             return 0;
         }
@@ -313,6 +315,7 @@ nonlegacy:
          * We still should be able to set the IV using the new API
          * if the key is not specified and old API is not available
          */
+# ifndef OPENSSL_NO_SKEY
         if (key == NULL && ctx->cipher->dinit_skey != NULL) {
             return ctx->cipher->dinit_skey(ctx->algctx, NULL,
                                            iv,
@@ -320,6 +323,7 @@ nonlegacy:
                                                       : EVP_CIPHER_CTX_get_iv_length(ctx),
                                            params);
         }
+# endif
         ERR_raise(ERR_LIB_EVP, EVP_R_INITIALIZATION_ERROR);
         return 0;
     }
@@ -474,6 +478,7 @@ nonlegacy:
     return 1;
 }
 
+# ifndef OPENSSL_NO_SKEY
 /*
  * This function is basically evp_cipher_init_internal without ENGINE support.
  * They should be combined when engines are not supported any longer.
@@ -630,6 +635,7 @@ int EVP_CipherInit_SKEY(EVP_CIPHER_CTX *ctx, const EVP_CIPHER *cipher,
 {
     return evp_cipher_init_skey_internal(ctx, cipher, skey, iv, iv_len, enc, params);
 }
+# endif /* OPENSSL_NO_SKEY */
 
 int EVP_CipherInit_ex2(EVP_CIPHER_CTX *ctx, const EVP_CIPHER *cipher,
                        const unsigned char *key, const unsigned char *iv,
@@ -1928,6 +1934,7 @@ static void *evp_cipher_from_algorithm(const int name_id,
             cipher->dinit = OSSL_FUNC_cipher_decrypt_init(fns);
             decinit = 1;
             break;
+# ifndef OPENSSL_NO_SKEY
         case OSSL_FUNC_CIPHER_ENCRYPT_SKEY_INIT:
             if (cipher->einit_skey != NULL)
                 break;
@@ -1940,6 +1947,7 @@ static void *evp_cipher_from_algorithm(const int name_id,
             cipher->dinit_skey = OSSL_FUNC_cipher_decrypt_skey_init(fns);
             decinit = 1;
             break;
+# endif
         case OSSL_FUNC_CIPHER_UPDATE:
             if (cipher->cupdate != NULL)
                 break;

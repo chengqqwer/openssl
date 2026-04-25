@@ -632,6 +632,7 @@ static const OSSL_ALGORITHM deflt_keymgmt[] = {
     { NULL, NULL, NULL }
 };
 
+#ifndef OPENSSL_NO_SKEY
 static const OSSL_ALGORITHM deflt_skeymgmt[] = {
     { PROV_NAMES_AES, "provider=default", ossl_aes_skeymgmt_functions,
       PROV_DESCS_AES },
@@ -639,6 +640,7 @@ static const OSSL_ALGORITHM deflt_skeymgmt[] = {
       PROV_DESCS_GENERIC },
     { NULL, NULL, NULL }
 };
+#endif
 
 static const OSSL_ALGORITHM deflt_encoder[] = {
 #define ENCODER_PROVIDER "default"
@@ -695,7 +697,11 @@ static const OSSL_ALGORITHM *deflt_query(void *provctx, int operation_id,
     case OSSL_OP_STORE:
         return deflt_store;
     case OSSL_OP_SKEYMGMT:
+# ifndef OPENSSL_NO_SKEY
         return deflt_skeymgmt;
+# else
+        return NULL;
+# endif
     }
     return NULL;
 }

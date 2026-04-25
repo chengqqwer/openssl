@@ -50,7 +50,9 @@ typedef enum OPTION_choice {
     OPT_A, OPT_Z, OPT_BUFSIZE, OPT_K, OPT_KFILE, OPT_UPPER_K, OPT_NONE,
     OPT_UPPER_S, OPT_IV, OPT_MD, OPT_ITER, OPT_PBKDF2, OPT_CIPHER,
     OPT_SALTLEN, OPT_R_ENUM, OPT_PROV_ENUM,
+# ifndef OPENSSL_NO_SKEY
     OPT_SKEYOPT, OPT_SKEYMGMT
+# endif
 } OPTION_CHOICE;
 
 const OPTIONS enc_options[] = {
@@ -106,8 +108,10 @@ const OPTIONS enc_options[] = {
 #ifndef OPENSSL_NO_ZLIB
     {"z", OPT_Z, '-', "Compress or decompress encrypted data using zlib"},
 #endif
+# ifndef OPENSSL_NO_SKEY
     {"skeyopt", OPT_SKEYOPT, 's', "Key options as opt:value for opaque symmetric key handling"},
     {"skeymgmt", OPT_SKEYMGMT, 's', "Symmetric key management name for opaque symmetric key handling"},
+# endif
     {"", OPT_CIPHER, '-', "Any supported cipher"},
 
     OPT_R_OPTIONS,
@@ -154,10 +158,12 @@ int enc_main(int argc, char **argv)
     BIO *bbrot = NULL;
     int do_zstd = 0;
     BIO *bzstd = NULL;
+# ifndef OPENSSL_NO_SKEY
     STACK_OF(OPENSSL_STRING) *skeyopts = NULL;
     const char *skeymgmt = NULL;
     EVP_SKEY *skey = NULL;
     EVP_SKEYMGMT *mgmt = NULL;
+# endif
 
     /* first check the command name */
     if (strcmp(argv[0], "base64") == 0)
@@ -320,6 +326,7 @@ int enc_main(int argc, char **argv)
         case OPT_NONE:
             cipher = NULL;
             break;
+# ifndef OPENSSL_NO_SKEY
         case OPT_SKEYOPT:
             if ((skeyopts == NULL &&
                  (skeyopts = sk_OPENSSL_STRING_new_null()) == NULL) ||
@@ -331,6 +338,7 @@ int enc_main(int argc, char **argv)
         case OPT_SKEYMGMT:
             skeymgmt = opt_arg();
             break;
+# endif
         case OPT_R_CASES:
             if (!opt_rand(o))
                 goto end;
@@ -412,7 +420,11 @@ int enc_main(int argc, char **argv)
         str = pass;
     }
 
-    if ((str == NULL) && (cipher != NULL) && (hkey == NULL) && (skeyopts == NULL)) {
+    if ((str == NULL) && (cipher != NULL) && (hkey == NULL)
+# ifndef OPENSSL_NO_SKEY
+        && (skeyopts == NULL)
+# endif
+        ) {
         if (1) {
 #ifndef OPENSSL_NO_UI_CONSOLE
             for (;;) {
@@ -648,10 +660,12 @@ int enc_main(int argc, char **argv)
          * At this moment we know whether we trying to use raw bytes as the key
          * or an opaque symmetric key. We do not allow both options simultaneously.
          */
+# ifndef OPENSSL_NO_SKEY
         if (rawkey_set > 0 && skeyopts != NULL) {
             BIO_printf(bio_err, "Either a raw key or the 'skeyopt' args must be used.\n");
             goto end;
         }
+# endif
 
         if ((benc = BIO_new(BIO_f_cipher())) == NULL)
             goto end;
@@ -666,7 +680,11 @@ int enc_main(int argc, char **argv)
         if (wrap == 1)
             EVP_CIPHER_CTX_set_flags(ctx, EVP_CIPHER_CTX_FLAG_WRAP_ALLOW);
 
-        if (rawkey_set) {
+        if (rawkey_set
+# ifdef OPENSSL_NO_SKEY
+            || 1
+# endif
+            ) {
             if (!EVP_CipherInit_ex(ctx, cipher, e, key,
                                    (hiv == NULL && wrap == 1 ? NULL : iv), enc)) {
                 BIO_printf(bio_err, "Error setting cipher %s\n",
@@ -674,7 +692,9 @@ int enc_main(int argc, char **argv)
                 ERR_print_errors(bio_err);
                 goto end;
             }
-        } else {
+        }
+# ifndef OPENSSL_NO_SKEY
+         else {
             OSSL_PARAM *params = NULL;
 
             mgmt = EVP_SKEYMGMT_fetch(app_get0_libctx(),
@@ -707,6 +727,7 @@ int enc_main(int argc, char **argv)
                 goto end;
             }
         }
+# endif
 
         if (nopad)
             EVP_CIPHER_CTX_set_padding(ctx, 0);
@@ -776,9 +797,11 @@ int enc_main(int argc, char **argv)
     }
  end:
     ERR_print_errors(bio_err);
+# ifndef OPENSSL_NO_SKEY
     sk_OPENSSL_STRING_free(skeyopts);
     EVP_SKEYMGMT_free(mgmt);
     EVP_SKEY_free(skey);
+# endif
     OPENSSL_free(strbuf);
     OPENSSL_free(buff);
     BIO_free(in);

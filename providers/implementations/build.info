@@ -1,2 +1,5 @@
 SUBDIRS=digests ciphers rands macs kdfs exchange keymgmt signature asymciphers \
-        encode_decode storemgmt kem skeymgmt
+        encode_decode storemgmt kem
+IF[{- !$disabled{skey} -}]
+  SUBDIRS=skeymgmt
+ENDIF

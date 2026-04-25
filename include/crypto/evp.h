@@ -226,7 +226,9 @@ struct evp_mac_st {
     OSSL_FUNC_mac_get_params_fn *get_params;
     OSSL_FUNC_mac_get_ctx_params_fn *get_ctx_params;
     OSSL_FUNC_mac_set_ctx_params_fn *set_ctx_params;
+# ifndef OPENSSL_NO_SKEY
     OSSL_FUNC_mac_init_skey_fn *init_skey;
+# endif
 };
 
 struct evp_kdf_st {
@@ -354,8 +356,10 @@ struct evp_cipher_st {
     OSSL_FUNC_cipher_gettable_params_fn *gettable_params;
     OSSL_FUNC_cipher_gettable_ctx_params_fn *gettable_ctx_params;
     OSSL_FUNC_cipher_settable_ctx_params_fn *settable_ctx_params;
+# ifndef OPENSSL_NO_SKEY
     OSSL_FUNC_cipher_encrypt_skey_init_fn *einit_skey;
     OSSL_FUNC_cipher_decrypt_skey_init_fn *dinit_skey;
+# endif
 } /* EVP_CIPHER */;
 
 /* Macros to code block cipher wrappers */
@@ -754,6 +758,7 @@ struct evp_pkey_st {
 # define EVP_PKEY_CTX_IS_KEM_OP(ctx) \
     (((ctx)->operation & EVP_PKEY_OP_TYPE_KEM) != 0)
 
+# ifndef OPENSSL_NO_SKEY
 struct evp_skey_st {
     /* == Common attributes == */
     CRYPTO_REF_COUNT references;
@@ -762,6 +767,7 @@ struct evp_skey_st {
     void *keydata; /* Alg-specific key data */
     EVP_SKEYMGMT *skeymgmt; /* Import, export, manage */
 }; /* EVP_SKEY */
+# endif
 
 void openssl_add_all_ciphers_int(void);
 void openssl_add_all_digests_int(void);
@@ -866,6 +872,7 @@ EVP_KEYMGMT *evp_keymgmt_fetch_from_prov(OSSL_PROVIDER *prov,
                                          const char *name,
                                          const char *properties);
 
+# ifndef OPENSSL_NO_SKEY
 /*
  * SKEYMGMT provider interface functions
  */
@@ -877,6 +884,7 @@ void *evp_skeymgmt_generate(const EVP_SKEYMGMT *skeymgmt, const OSSL_PARAM param
 EVP_SKEYMGMT *evp_skeymgmt_fetch_from_prov(OSSL_PROVIDER *prov,
                                            const char *name,
                                            const char *properties);
+# endif
 
 /* Pulling defines out of C source files */
 

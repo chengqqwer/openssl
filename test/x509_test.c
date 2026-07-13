@@ -15,6 +15,7 @@
 #include <openssl/rsa.h>
 #include <openssl/pem.h>
 #include "crypto/x509.h" /* x509_st definition */
+#include "crypto/asn1.h"
 #include "testutil.h"
 
 static EVP_PKEY *pubkey = NULL;
@@ -83,6 +84,173 @@ static const unsigned char crldata[] = {
     0xC5, 0xA6, 0x28, 0x48, 0x5A, 0x4E, 0x10, 0x52, 0x82, 0x12, 0x2F, 0xC4, 0x62, 0x2D, 0x3F, 0x5A,
     0x62, 0x7F, 0x9D, 0x1B, 0x12, 0xC5, 0x36, 0x25, 0x73, 0x03, 0xF4, 0xDE, 0x62, 0x24
 };
+
+#define SERIAL_EXTRA_ZEROES 2
+
+static int sign_tbs(const unsigned char *tbs, size_t tbslen,
+                    unsigned char **sig, size_t *siglen)
+{
+    int ret = 0;
+    EVP_MD_CTX *mctx = EVP_MD_CTX_new();
+
+    *sig = NULL;
+    *siglen = 0;
+    if (!TEST_ptr(mctx)
+        || !TEST_true(EVP_DigestSignInit(mctx, NULL, EVP_sha256(), NULL,
+                                         privkey))
+        || !TEST_true(EVP_DigestSign(mctx, NULL, siglen, tbs, tbslen))
+        || !TEST_ptr(*sig = OPENSSL_malloc(*siglen))
+        || !TEST_true(EVP_DigestSign(mctx, *sig, siglen, tbs, tbslen)))
+        goto err;
+
+    ret = 1;
+err:
+    if (!ret) {
+        OPENSSL_free(*sig);
+        *sig = NULL;
+        *siglen = 0;
+    }
+    EVP_MD_CTX_free(mctx);
+    return ret;
+}
+
+static unsigned char *make_leading_zero_serial_cert(size_t *certlen)
+{
+    int hdr, tag, xclass, derlen;
+    long tbs_content_len, serial_len;
+    unsigned char *new_tbs = NULL, *sig = NULL, *der = NULL, *q;
+    const unsigned char *p = certdata, *tbs, *tbs_content;
+    const unsigned char *serial_hdr, *serial_content, *after_serial;
+    size_t new_tbs_len, siglen = 0, rest_len;
+    X509 *x = NULL;
+
+    *certlen = 0;
+    if (!TEST_ptr(x = d2i_X509(NULL, &p, sizeof(certdata))))
+        goto err;
+
+    tbs = x->cert_info.enc.enc;
+    p = tbs;
+    hdr = ASN1_get_object(&p, &tbs_content_len, &tag, &xclass,
+                          x->cert_info.enc.len);
+    tbs_content = p;
+    if (!TEST_int_eq(hdr & 0x80, 0)
+        || !TEST_int_eq(tag, V_ASN1_SEQUENCE)
+        || !TEST_int_eq(xclass, V_ASN1_UNIVERSAL))
+        goto err;
+
+    serial_hdr = tbs_content;
+    p = serial_hdr;
+    hdr = ASN1_get_object(&p, &serial_len, &tag, &xclass,
+                          x->cert_info.enc.len - (serial_hdr - tbs));
+    serial_content = p;
+    if (!TEST_int_eq(hdr & 0x80, 0)
+        || !TEST_int_eq(tag, V_ASN1_INTEGER)
+        || !TEST_int_eq(xclass, V_ASN1_UNIVERSAL)
+        || !TEST_uchar_eq(serial_content[0], certdata[10]))
+        goto err;
+
+    new_tbs_len = ASN1_object_size(1, tbs_content_len + SERIAL_EXTRA_ZEROES,
+                                   V_ASN1_SEQUENCE);
+    if (!TEST_ptr(new_tbs = OPENSSL_malloc(new_tbs_len)))
+        goto err;
+
+    q = new_tbs;
+    ASN1_put_object(&q, 1, tbs_content_len + SERIAL_EXTRA_ZEROES,
+                    V_ASN1_SEQUENCE, V_ASN1_UNIVERSAL);
+    ASN1_put_object(&q, 0, serial_len + SERIAL_EXTRA_ZEROES,
+                    V_ASN1_INTEGER, V_ASN1_UNIVERSAL);
+    memset(q, 0, SERIAL_EXTRA_ZEROES);
+    q += SERIAL_EXTRA_ZEROES;
+    memcpy(q, serial_content, serial_len);
+    q += serial_len;
+    after_serial = serial_content + serial_len;
+    rest_len = x->cert_info.enc.len - (after_serial - tbs);
+    memcpy(q, after_serial, rest_len);
+    q += rest_len;
+    if (!TEST_ptr_eq(q, new_tbs + new_tbs_len))
+        goto err;
+
+    OPENSSL_free(x->cert_info.enc.enc);
+    x->cert_info.enc.enc = new_tbs;
+    x->cert_info.enc.len = (int)new_tbs_len;
+    x->cert_info.enc.modified = 0;
+    new_tbs = NULL;
+
+    if (!sign_tbs(x->cert_info.enc.enc, x->cert_info.enc.len, &sig, &siglen)
+        || !TEST_true(ASN1_BIT_STRING_set(&x->signature, sig, siglen)))
+        goto err;
+    ossl_asn1_string_set_bits_left(&x->signature, 0);
+
+    derlen = i2d_X509(x, &der);
+    if (!TEST_int_gt(derlen, 0))
+        goto err;
+    *certlen = (size_t)derlen;
+
+err:
+    X509_free(x);
+    OPENSSL_free(new_tbs);
+    OPENSSL_free(sig);
+    if (*certlen == 0) {
+        OPENSSL_free(der);
+        der = NULL;
+    }
+    return der;
+}
+
+static int test_x509_leading_zero_serial(void)
+{
+    int ret = 0;
+    unsigned char *der = NULL, *der2 = NULL;
+    const unsigned char *p, *serial_data;
+    size_t derlen = 0;
+    int der2len;
+    X509 *x = NULL;
+    const ASN1_INTEGER *serial;
+
+    if (!TEST_ptr(der = make_leading_zero_serial_cert(&derlen)))
+        goto err;
+
+    p = der;
+    if (!TEST_ptr(x = d2i_X509(NULL, &p, derlen))
+        || !TEST_ptr(serial = X509_get0_serialNumber(x))
+        || !TEST_int_eq(ASN1_STRING_length(serial), 20)
+        || !TEST_ptr(serial_data = ASN1_STRING_get0_data(serial))
+        || !TEST_uchar_eq(serial_data[0], certdata[10])
+        || !TEST_int_eq(X509_verify(x, pubkey), 1))
+        goto err;
+
+    der2len = i2d_X509(x, &der2);
+    if (!TEST_int_eq(der2len, (int)derlen)
+        || !TEST_mem_eq(der, derlen, der2, der2len))
+        goto err;
+
+    ret = 1;
+err:
+    X509_free(x);
+    OPENSSL_free(der);
+    OPENSSL_free(der2);
+    return ret;
+}
+
+static int test_asn1_integer_rejects_leading_zero(void)
+{
+    static const unsigned char bad_integer[] = {
+        0x02, 0x04, 0x00, 0x00, 0x00, 0x66
+    };
+    const unsigned char *p = bad_integer;
+    ASN1_INTEGER *aint;
+    int ret;
+
+    ERR_set_mark();
+    aint = d2i_ASN1_INTEGER(NULL, &p, sizeof(bad_integer));
+    ret = TEST_ptr_null(aint);
+    if (aint == NULL)
+        ERR_pop_to_mark();
+    else
+        ERR_clear_last_mark();
+    ASN1_INTEGER_free(aint);
+    return ret;
+}
 
 /*
  * Test for Regression discussed in PR #19388
@@ -332,6 +500,8 @@ int setup_tests(void)
 
     ADD_TEST(test_x509_tbs_cache);
     ADD_TEST(test_x509_crl_tbs_cache);
+    ADD_TEST(test_x509_leading_zero_serial);
+    ADD_TEST(test_asn1_integer_rejects_leading_zero);
     ADD_TEST(test_asn1_item_verify);
     ADD_TEST(test_x509_delete_last_extension);
     ADD_TEST(test_x509_crl_delete_last_extension);

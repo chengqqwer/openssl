@@ -14,10 +14,38 @@
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
 #include "crypto/x509.h"
+#include "crypto/asn1.h"
+
+static int x509_cert_serial_c2i(ASN1_VALUE **pval, const unsigned char *cont,
+    int len, int utype, char *free_cont, const ASN1_ITEM *it)
+{
+    ASN1_INTEGER **aint = (ASN1_INTEGER **)pval;
+    const unsigned char *p = cont;
+
+    while (len > 1 && p[0] == 0 && p[1] == 0) {
+        p++;
+        len--;
+    }
+    if (len > 1 && p[0] == 0 && (p[1] & 0x80) == 0) {
+        p++;
+        len--;
+    }
+
+    return ossl_c2i_ASN1_INTEGER(aint, &p, len) != NULL;
+}
+
+static const ASN1_PRIMITIVE_FUNCS x509_cert_serial_pf = {
+    NULL, 0, NULL, NULL, NULL, x509_cert_serial_c2i, NULL, NULL
+};
+
+static_ASN1_ITEM_start(X509_CERT_SERIAL)
+    ASN1_ITYPE_PRIMITIVE,
+    V_ASN1_INTEGER, NULL, 0, &x509_cert_serial_pf, 0, "X509_CERT_SERIAL"
+ASN1_ITEM_end(X509_CERT_SERIAL)
 
 ASN1_SEQUENCE_enc(X509_CINF, enc, 0) = {
     ASN1_EXP_OPT(X509_CINF, version, ASN1_INTEGER, 0),
-    ASN1_EMBED(X509_CINF, serialNumber, ASN1_INTEGER),
+    ASN1_EMBED(X509_CINF, serialNumber, X509_CERT_SERIAL),
     ASN1_EMBED(X509_CINF, signature, X509_ALGOR),
     ASN1_SIMPLE(X509_CINF, issuer, X509_NAME),
     ASN1_EMBED(X509_CINF, validity, X509_VAL),

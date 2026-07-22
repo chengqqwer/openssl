@@ -60,7 +60,10 @@ static int options_parse(int argc, char **argv, struct options *o)
         if (!strcmp(argv[i], "--csv")) { o->csv = 1; continue; }
         if (i + 1 >= argc) return 0;
         if (!strcmp(argv[i], "--cipher")) o->cipher = argv[++i];
-        else if (!strcmp(argv[i], "--size")) { if (!parse_size(argv[++i], &o->size)) return 0; }
+        else if (!strcmp(argv[i], "--size")) {
+            if (!parse_size(argv[++i], &o->size)) return 0;
+            o->size_set = 1;
+        }
         else if (!strcmp(argv[i], "--seconds")) { if (!parse_double(argv[++i], &o->seconds)) return 0; }
         else if (!strcmp(argv[i], "--iterations")) { if (!parse_u64(argv[++i], &o->iterations)) return 0; }
         else if (!strcmp(argv[i], "--direction")) {
@@ -141,20 +144,25 @@ static int benchmark_mode(const char *name, const struct options *o)
 int main(int argc, char **argv)
 {
     struct options o; size_t i, j, size_count; const size_t *sizes;
+    const char *const *cipher_list;
     if (!options_parse(argc, argv, &o)) { usage(argv[0]); return 2; }
     if (!o.csv) {
         printf("OpenSSL runtime: %s\n", OpenSSL_version(OPENSSL_VERSION));
         printf("cipher  action       bytes iterations   seconds      MiB/sec      ops/sec\n");
-    } else printf("cipher,direction,bytes,seconds,iterations,mib_per_sec,ops_per_sec,checksum\n");
+    } else {
+        printf("cipher,direction,bytes,seconds,iterations,mib_per_sec,ops_per_sec,checksum\n");
+    }
     sizes = o.size_set ? &o.size : default_sizes;
     size_count = o.size_set ? 1 : sizeof(default_sizes) / sizeof(default_sizes[0]);
-    for (j = 0; j < size_count; ++j) {
-        o.size = sizes[j];
-        if (!o.csv) printf("\nPacket length: %zu bytes\n", o.size);
-        if (!strcmp(o.cipher, "all")) {
-            for (i = 0; i < sizeof(all_ciphers)/sizeof(all_ciphers[0]); ++i)
-                if (!benchmark_mode(all_ciphers[i], &o)) return 1;
-        } else if (!benchmark_mode(o.cipher, &o)) return 1;
+    if (!strcmp(o.cipher, "all")) { cipher_list = all_ciphers; }
+    else { cipher_list = &o.cipher; }
+    for (i = 0; i < (strcmp(o.cipher, "all") ? 1 : sizeof(all_ciphers)/sizeof(all_ciphers[0])); ++i) {
+        if (!o.csv) printf("\nCipher: %s\n", cipher_list[i]);
+        for (j = 0; j < size_count; ++j) {
+            o.size = sizes[j];
+            if (!o.csv) printf("Packet length: %zu bytes\n", o.size);
+            if (!benchmark_mode(cipher_list[i], &o)) return 1;
+        }
     }
     return 0;
 }

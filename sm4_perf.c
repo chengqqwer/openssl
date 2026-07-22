@@ -143,7 +143,7 @@ static int benchmark_mode(const char *name, const struct options *o)
 }
 int main(int argc, char **argv)
 {
-    struct options o; size_t i, j, size_count; const size_t *sizes;
+    struct options o; size_t i, j, size_count; const size_t *sizes; int d, first, last;
     const char *const *cipher_list;
     if (!options_parse(argc, argv, &o)) { usage(argv[0]); return 2; }
     if (!o.csv) {
@@ -156,12 +156,18 @@ int main(int argc, char **argv)
     size_count = o.size_set ? 1 : sizeof(default_sizes) / sizeof(default_sizes[0]);
     if (!strcmp(o.cipher, "all")) { cipher_list = all_ciphers; }
     else { cipher_list = &o.cipher; }
-    for (i = 0; i < (strcmp(o.cipher, "all") ? 1 : sizeof(all_ciphers)/sizeof(all_ciphers[0])); ++i) {
-        if (!o.csv) printf("\nCipher: %s\n", cipher_list[i]);
-        for (j = 0; j < size_count; ++j) {
-            o.size = sizes[j];
-            if (!o.csv) printf("Packet length: %zu bytes\n", o.size);
-            if (!benchmark_mode(cipher_list[i], &o)) return 1;
+    first = o.direction == DEC ? DEC : ENC;
+    last = o.direction == BOTH ? DEC : first;
+    for (d = first; d <= last; ++d) {
+        o.direction = (enum direction)d;
+        if (!o.csv) printf("\n%s phase\n", d == ENC ? "Encryption" : "Decryption");
+        for (i = 0; i < (strcmp(o.cipher, "all") ? 1 : sizeof(all_ciphers)/sizeof(all_ciphers[0])); ++i) {
+            if (!o.csv) printf("\nCipher: %s\n", cipher_list[i]);
+            for (j = 0; j < size_count; ++j) {
+                o.size = sizes[j];
+                if (!o.csv) printf("Packet length: %zu bytes\n", o.size);
+                if (!benchmark_mode(cipher_list[i], &o)) return 1;
+            }
         }
     }
     return 0;

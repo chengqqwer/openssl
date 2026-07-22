@@ -27,6 +27,7 @@ OpenSSL 3.x 优先使用 EVP_CIPHER_fetch 获取算法，OpenSSL 1.1.1 使用兼
 
 ## 性能
 性能输出按“算法外层、包长内层”分组：先完整输出 sm4-ecb 的所有包长，再输出 sm4-cbc 等后续算法。每个包长均包含 encrypt/decrypt 两行。
+默认先完成全部算法的 Encryption phase，再完成全部算法的 Decryption phase。
 
 默认一次测试包长 16、64、256、1024、4096、16384、65536 字节，并测试 ECB/CBC/CTR/CFB/OFB/GCM/XTS：
 

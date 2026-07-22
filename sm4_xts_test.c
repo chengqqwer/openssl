@@ -28,7 +28,7 @@ static int test_one(const EVP_CIPHER *cipher, const char *name,
     return 1;
 }
 
-int main(void)
+int sm4_xts_test_main(void)
 {
     const EVP_CIPHER *cipher = sm4_test_get_cipher("SM4-XTS");
     unsigned char key[32], iv[16], plain[60], gb[60], ieee[60];

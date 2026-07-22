@@ -63,7 +63,7 @@ end:
     return ok;
 }
 
-int main(void)
+int sm4_encrypt_decrypt_test_main(void)
 {
     static const size_t arbitrary[] = {0,1,15,16,17,31,32,127,1024};
     static const size_t aligned[] = {16,32,1024};

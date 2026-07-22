@@ -9,11 +9,13 @@
 #include <time.h>
 #include <openssl/crypto.h>
 
-static const char *const all_ciphers[] = {"sm4-ecb","sm4-cbc","sm4-ctr","sm4-cfb","sm4-ofb"};
+static const char *const all_ciphers[] = {"sm4-ecb","sm4-cbc","sm4-ctr","sm4-cfb","sm4-ofb","sm4-gcm","sm4-xts"};
+static const size_t default_sizes[] = {16,64,256,1024,4096,16384,65536};
 static const unsigned char key[16] = {1,0x23,0x45,0x67,0x89,0xab,0xcd,0xef,0xfe,0xdc,0xba,0x98,0x76,0x54,0x32,0x10};
+static const unsigned char xts_key[32] = {1,0x23,0x45,0x67,0x89,0xab,0xcd,0xef,0xfe,0xdc,0xba,0x98,0x76,0x54,0x32,0x10,0x10,0x32,0x54,0x76,0x98,0xba,0xdc,0xfe,0xef,0xcd,0xab,0x89,0x67,0x45,0x23,1};
 static const unsigned char iv[16] = {0x10,0x32,0x54,0x76,0x98,0xba,0xdc,0xfe,0xef,0xcd,0xab,0x89,0x67,0x45,0x23,1};
 enum direction { ENC, DEC, BOTH };
-struct options { const char *cipher; size_t size; double seconds; uint64_t iterations; enum direction direction; int csv; };
+struct options { const char *cipher; size_t size; int size_set; double seconds; uint64_t iterations; enum direction direction; int csv; };
 
 static double now_seconds(void)
 {
@@ -45,12 +47,13 @@ static int parse_double(const char *s, double *v)
 static void usage(const char *p)
 {
     printf("Usage: %s [--cipher NAME|all] [--size BYTES] [--seconds SEC]\n"
+           "Default packet sizes: 16,64,256,1024,4096,16384,65536\n"
            "       [--iterations N] [--direction enc|dec|both] [--csv]\n", p);
 }
 static int options_parse(int argc, char **argv, struct options *o)
 {
     int i;
-    o->cipher = "all"; o->size = 16384; o->seconds = 1.0; o->iterations = 0;
+    o->cipher = "all"; o->size = 0; o->size_set = 0; o->seconds = 1.0; o->iterations = 0;
     o->direction = BOTH; o->csv = 0;
     for (i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--help")) { usage(argv[0]); exit(0); }
@@ -82,14 +85,14 @@ static int update(EVP_CIPHER_CTX *ctx, unsigned char *out, const unsigned char *
 static int benchmark(const char *name, const struct options *o, int encrypt)
 {
     const EVP_CIPHER *cipher = sm4_test_get_cipher(name);
-    const unsigned char *mode_iv;
+    const unsigned char *mode_iv, *mode_key;
     EVP_CIPHER_CTX *ctx = NULL;
     unsigned char *in = NULL, *out = NULL;
     uint64_t count = 0, i, warmup, batch;
     int final_len = 0, ok = 0;
     unsigned long checksum = 0;
     double start, finish, elapsed, mib, ops;
-    if (!cipher) { fprintf(stderr, "%s unavailable\n", name); return 0; }
+    if (!cipher) { printf("[SKIP] %s unavailable in libcrypto\n", name); return (strcmp(name, "sm4-gcm") == 0 || strcmp(name, "sm4-xts") == 0); }
     if (EVP_CIPHER_block_size(cipher) > 1 && o->size % (size_t)EVP_CIPHER_block_size(cipher)) {
         fprintf(stderr, "%s requires a block-aligned --size\n", name); return 0;
     }
@@ -98,11 +101,12 @@ static int benchmark(const char *name, const struct options *o, int encrypt)
     if (!in || !out || !ctx) { sm4_test_print_errors("benchmark allocation"); goto end; }
     for (i = 0; i < o->size; ++i) in[i] = (unsigned char)((i * 131U + 17U) & 255U);
     mode_iv = EVP_CIPHER_iv_length(cipher) ? iv : NULL;
-    if (EVP_CipherInit_ex(ctx, cipher, NULL, key, mode_iv, encrypt) != 1 ||
+    mode_key = EVP_CIPHER_key_length(cipher) == 32 ? xts_key : key;
+    if (EVP_CipherInit_ex(ctx, cipher, NULL, mode_key, mode_iv, encrypt) != 1 ||
         EVP_CIPHER_CTX_set_padding(ctx, 0) != 1) { sm4_test_print_errors("benchmark init"); goto end; }
     warmup = (8U * 1024U * 1024U) / o->size; if (!warmup) warmup = 1; if (warmup > 1024) warmup = 1024;
     for (i = 0; i < warmup; ++i) if (!update(ctx, out, in, o->size)) goto end;
-    if (EVP_CipherInit_ex(ctx, cipher, NULL, key, mode_iv, encrypt) != 1 ||
+    if (EVP_CipherInit_ex(ctx, cipher, NULL, mode_key, mode_iv, encrypt) != 1 ||
         EVP_CIPHER_CTX_set_padding(ctx, 0) != 1) { sm4_test_print_errors("benchmark reset"); goto end; }
     start = now_seconds();
     if (o->iterations) {
@@ -116,7 +120,7 @@ static int benchmark(const char *name, const struct options *o, int encrypt)
         } while (finish - start < o->seconds);
     }
     finish = now_seconds();
-    if (EVP_CipherFinal_ex(ctx, out, &final_len) != 1 || final_len != 0) { sm4_test_print_errors("benchmark final"); goto end; }
+    if (strcmp(name, "sm4-gcm") != 0 && (EVP_CipherFinal_ex(ctx, out, &final_len) != 1 || final_len != 0)) { sm4_test_print_errors("benchmark final"); goto end; }
     elapsed = finish - start; if (elapsed <= 0) goto end;
     for (i = 0; i < o->size && i < 64; ++i) checksum = checksum * 33U ^ out[i];
     mib = (double)count * (double)o->size / (1024.0 * 1024.0) / elapsed; ops = (double)count / elapsed;
@@ -136,15 +140,21 @@ static int benchmark_mode(const char *name, const struct options *o)
 }
 int main(int argc, char **argv)
 {
-    struct options o; size_t i;
+    struct options o; size_t i, j, size_count; const size_t *sizes;
     if (!options_parse(argc, argv, &o)) { usage(argv[0]); return 2; }
     if (!o.csv) {
         printf("OpenSSL runtime: %s\n", OpenSSL_version(OPENSSL_VERSION));
         printf("cipher  action       bytes iterations   seconds      MiB/sec      ops/sec\n");
     } else printf("cipher,direction,bytes,seconds,iterations,mib_per_sec,ops_per_sec,checksum\n");
-    if (!strcmp(o.cipher, "all")) {
-        for (i = 0; i < sizeof(all_ciphers)/sizeof(all_ciphers[0]); ++i)
-            if (!benchmark_mode(all_ciphers[i], &o)) return 1;
-    } else if (!benchmark_mode(o.cipher, &o)) return 1;
+    sizes = o.size_set ? &o.size : default_sizes;
+    size_count = o.size_set ? 1 : sizeof(default_sizes) / sizeof(default_sizes[0]);
+    for (j = 0; j < size_count; ++j) {
+        o.size = sizes[j];
+        if (!o.csv) printf("\nPacket length: %zu bytes\n", o.size);
+        if (!strcmp(o.cipher, "all")) {
+            for (i = 0; i < sizeof(all_ciphers)/sizeof(all_ciphers[0]); ++i)
+                if (!benchmark_mode(all_ciphers[i], &o)) return 1;
+        } else if (!benchmark_mode(o.cipher, &o)) return 1;
+    }
     return 0;
 }

@@ -12,6 +12,10 @@ const EVP_CIPHER *sm4_test_get_cipher(const char *name)
 {
     const EVP_CIPHER *cipher;
     if (name == NULL) return NULL;
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+    cipher = EVP_CIPHER_fetch(NULL, name, NULL);
+    if (cipher != NULL) return cipher;
+#endif
     cipher = EVP_get_cipherbyname(name);
     if (cipher != NULL) return cipher;
     if (strcmp(name, "sm4-ecb") == 0 || strcmp(name, "SM4-ECB") == 0)

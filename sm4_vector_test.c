@@ -66,7 +66,7 @@ end:
     return ok;
 }
 
-int main(void)
+int sm4_vector_test_main(void)
 {
     const EVP_CIPHER *cipher = sm4_test_get_cipher("sm4-ecb");
     printf("OpenSSL runtime: %s\n", OpenSSL_version(OPENSSL_VERSION));

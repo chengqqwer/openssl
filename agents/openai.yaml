@@ -1,0 +1,4 @@
+interface:
+  display_name: "验证 C 设计与实现"
+  short_description: "端到端核对详细设计、C 源码、测试设计、测试代码及真实构建测试证据"
+  default_prompt: "使用 $validate-c-design-and-implementation，验证当前详细设计、测试设计、生产 C 源码和 C 测试代码；执行任何编译前先要求我输入完整编译命令，再输出可复核的门禁报告。"

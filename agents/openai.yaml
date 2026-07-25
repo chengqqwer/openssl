@@ -1,0 +1,4 @@
+interface:
+  display_name: "从代码生成详细设计"
+  short_description: "结合粗略设计与代码证据，生成可实施、可追溯、可验证的详细设计文档"
+  default_prompt: "使用 $generate-detailed-design，根据粗略设计文档和现有代码生成一份详细设计文档。"

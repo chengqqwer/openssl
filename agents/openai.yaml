@@ -1,0 +1,4 @@
+interface:
+  display_name: "编写 C 测试代码"
+  short_description: "把测试设计和接口契约实现为可构建、可执行、可追溯的 C 测试代码"
+  default_prompt: "使用 $generate-c-test-code，根据测试设计、现有 C 源码和仓库测试框架实现并验证测试用例。"

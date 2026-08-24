@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenSSL TLS Opaque Provider"
+  short_description: "Port TLS 1.2/1.3 to 1024-byte opaque provider secrets"
+  default_prompt: "Use $openssl-tls-opaque-provider to implement and verify TLS offload for my OpenSSL 3.0.9 provider."
